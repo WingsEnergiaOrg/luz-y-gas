@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pantalla de luz y gas</title>
+<meta name="description" content="Precio de la luz y del gas en España, al día. Pantalla de Wings Energía.">
+<meta property="og:title" content="La luz y el gas, ahora">
+<meta property="og:description" content="Precio de la luz y del gas en España, al día. Wings Energía.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23052A4C'/%3E%3Cpath d='M18 3 7 18h7l-1 11 12-16h-8z' fill='%2319C6F4'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,75..100,400..800;1,75..100,400..800&family=Figtree:wght@400..700&display=swap">
+<style>
+/* Un solo mundo visual: la noche azul de Wings. Arriba la cifra, abajo un muro de teselas
+   inclinadas (las del logo) que se recoloca en cada gráfico. Cian = barato o bajando;
+   naranja = caro o subiendo; siempre lo mismo en todas las vistas. */
+:root {
+  --noche: #052A4C;
+  --fondo: #03192F;
+  --cian: #19C6F4;
+  --naranja: #FF8B4A;
+  --neutro: #8DA7BC;
+  --apagado: #2C6CA3;
+  --texto: #F2FAFF;
+  --texto2: #A9C6DB;
+  --linea: rgba(150, 205, 240, .2);
+  --cifra: "Saira", "Arial Narrow", sans-serif;
+  --letra: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --u: max(7px, min(1vw, 1.7778vh));
+  --tono: var(--cian);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--fondo); }
+body { font: 400 calc(1.25 * var(--u))/1.35 var(--letra); color: var(--texto); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid var(--cian); outline-offset: 3px; }
+
+#pantalla { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: linear-gradient(180deg, var(--noche), var(--fondo) 88%); }
+#pantalla::before { content: ""; position: absolute; inset: 45% 0 0; background: radial-gradient(60% 90% at 50% 100%, var(--tono), transparent 72%); opacity: .17; pointer-events: none; }
+#muro { position: absolute; inset: 0; width: 100%; height: 100%; }
+#pantalla > header, #texto, #pie, #zona, #pantalla > nav { position: relative; }
+#pantalla.quieta { cursor: none; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u)); padding: calc(1.7 * var(--u)) calc(3 * var(--u)) 0; }
+header img { height: calc(3.9 * var(--u)); width: auto; display: block; }
+.reloj { white-space: nowrap; display: flex; align-items: baseline; gap: calc(1.3 * var(--u)); color: var(--texto2); font-size: calc(1.45 * var(--u)); }
+.reloj time { font: 600 calc(3.3 * var(--u))/1 var(--cifra); color: var(--texto); font-variant-numeric: tabular-nums; }
+
+#texto { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(.4 * var(--u)) calc(5 * var(--u)); align-items: end; padding: calc(1.5 * var(--u)) calc(3 * var(--u)) 0; }
+#texto h1 { grid-column: 1 / -1; font: 500 calc(2 * var(--u))/1.2 var(--letra); color: var(--texto2); text-wrap: balance; }
+.grande { display: flex; align-items: baseline; gap: calc(1.2 * var(--u)); font: italic 800 calc(14 * var(--u))/.86 var(--cifra); font-stretch: 88%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; padding-bottom: calc(.6 * var(--u)); }
+.grande.palabra { font-size: calc(11.6 * var(--u)); line-height: 1.02; }
+.grande small { font: 600 calc(3 * var(--u))/1 var(--cifra); font-style: normal; letter-spacing: 0; color: var(--texto2); }
+.lado { display: grid; gap: calc(1.5 * var(--u)); padding-bottom: calc(1.1 * var(--u)); }
+.veredicto { display: flex; align-items: center; gap: calc(1.1 * var(--u)); font: italic 700 calc(3.3 * var(--u))/1.08 var(--cifra); text-wrap: balance; }
+.veredicto svg { flex: none; width: calc(3 * var(--u)); height: calc(3 * var(--u)); fill: var(--tono); }
+.datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(2.2 * var(--u)); }
+.datos div { border-top: 2px solid var(--linea); padding-top: calc(.8 * var(--u)); }
+.datos dt { color: var(--texto2); font-size: calc(1.3 * var(--u)); }
+.datos dd { font: 700 calc(2.5 * var(--u))/1.15 var(--cifra); font-variant-numeric: tabular-nums; }
+.datos dd .extra { font: 500 calc(1.35 * var(--u))/1.2 var(--letra); color: var(--texto2); margin-left: .3em; white-space: nowrap; }
+.cambio { display: inline-flex; align-items: center; gap: .28em; white-space: nowrap; }
+.cambio svg { width: .72em; height: .72em; }
+.sube svg { fill: var(--naranja); }
+.baja svg { fill: var(--cian); }
+.igual svg { fill: var(--neutro); }
+
+#pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3em 2em; padding: calc(1.1 * var(--u)) calc(3 * var(--u)) calc(.5 * var(--u)); color: var(--texto2); font-size: calc(1.15 * var(--u)); }
+.clave { display: flex; flex-wrap: wrap; gap: .2em 1.4em; }
+.clave i { display: inline-block; width: 1.25em; height: .72em; margin-right: .5em; transform: skewX(-22deg); background: var(--c); }
+.clave i.raya { height: 3px; transform: none; vertical-align: .22em; }
+
+#zona { margin: 0 calc(3 * var(--u)); min-height: calc(7 * var(--u)); }
+
+.noticias { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(4.5 * var(--u)); padding-top: calc(1.6 * var(--u)); }
+.noticias article { border-top: calc(.35 * var(--u)) solid var(--cian); padding-top: calc(1.6 * var(--u)); display: grid; align-content: start; gap: calc(1.2 * var(--u)); }
+.noticias h2 { font: italic 700 calc(3.7 * var(--u))/1.08 var(--cifra); text-wrap: balance; }
+.noticias p { font-size: calc(1.85 * var(--u)); line-height: 1.4; max-width: 46ch; }
+.noticias footer { color: var(--texto2); font-size: calc(1.3 * var(--u)); }
+
+nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: calc(1 * var(--u)) calc(3 * var(--u)) calc(1.5 * var(--u)); gap: calc(.9 * var(--u)); }
+nav button { position: relative; text-align: left; padding: calc(.9 * var(--u)) 0 0; min-width: 0; color: var(--texto2); transition: color .3s; }
+nav button::before, nav i { content: ""; position: absolute; left: 0; top: 0; height: calc(.35 * var(--u)); width: 100%; background: var(--linea); transform: skewX(-22deg); }
+nav i { background: var(--texto); transform-origin: left; transform: skewX(-22deg) scaleX(0); }
+nav button[aria-current="true"] { color: var(--texto); }
+nav button[aria-current="true"] i { animation: avance var(--dura, 14s) linear forwards; }
+.parada nav i { animation-play-state: paused !important; }
+nav b { display: block; font: 700 calc(2 * var(--u))/1.2 var(--cifra); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--texto); }
+nav span { display: block; font-size: calc(1.15 * var(--u)); white-space: nowrap; }
+nav b span { display: inline-flex; font-size: inherit; }
+nav button:disabled { cursor: default; }
+nav button:disabled b { color: var(--texto2); font: 500 calc(1.15 * var(--u))/calc(2.4 * var(--u)) var(--letra); }
+nav button:hover:not(:disabled) { color: var(--texto); }
+@keyframes avance { to { transform: skewX(-22deg) scaleX(1); } }
+
+.entra > * { animation: entra .55s cubic-bezier(.2, .8, .2, 1) both; }
+.entra > :nth-child(2) { animation-delay: .06s; }
+.entra > :nth-child(3) { animation-delay: .16s; }
+@keyframes entra { from { transform: translateX(calc(2.5 * var(--u))); opacity: 0; } }
+
+#mandos { position: absolute; top: calc(1.5 * var(--u)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; transition: opacity .3s; }
+#mandos button { font: 600 15px/1 var(--letra); padding: 12px 18px; border-radius: 4px; background: var(--texto); color: var(--fondo); white-space: nowrap; }
+.quieta #mandos:not(:focus-within) { opacity: 0; pointer-events: none; }
+#globo { position: absolute; left: 0; top: 0; padding: 8px 12px; background: var(--texto); color: var(--fondo); font: 600 15px/1.3 var(--letra); border-radius: 4px; white-space: nowrap; pointer-events: none; }
+[hidden] { display: none !important; }
+.vacia { grid-column: 1 / -1; font-size: calc(2 * var(--u)); padding: calc(4 * var(--u)) 0; }
+
+@media (max-aspect-ratio: 1/1) {
+  :root { --u: min(2.45vw, 1.25vh); }
+  body { font-size: calc(1.5 * var(--u)); }
+  header, #texto, #pie { padding-left: calc(2 * var(--u)); padding-right: calc(2 * var(--u)); }
+  #zona, nav { margin-left: calc(2 * var(--u)); margin-right: calc(2 * var(--u)); }
+  header img { height: calc(4.4 * var(--u)); }
+  .reloj { gap: var(--u); }
+  #texto { grid-template-columns: minmax(0, 1fr); padding-top: calc(2.4 * var(--u)); }
+  .grande { font-size: calc(12 * var(--u)); }
+  .grande.palabra { font-size: calc(9 * var(--u)); }
+  .lado { gap: calc(1.8 * var(--u)); padding-top: calc(1.2 * var(--u)); }
+  .datos { gap: calc(1.5 * var(--u)); }
+  .datos dt { font-size: calc(1.4 * var(--u)); }
+  .datos dd .extra { display: block; margin: 0; font-size: calc(1.4 * var(--u)); }
+  #pie { font-size: calc(1.35 * var(--u)); }
+  .noticias { grid-template-columns: minmax(0, 1fr); gap: calc(3 * var(--u)); }
+  .noticias h2 { font-size: calc(3.3 * var(--u)); }
+  .noticias p { font-size: calc(1.8 * var(--u)); }
+  .noticias footer { font-size: calc(1.45 * var(--u)); }
+  nav { grid-auto-columns: minmax(calc(10.5 * var(--u)), 1fr); overflow-x: auto; scrollbar-width: none; gap: calc(1.4 * var(--u)); }
+  nav button { min-height: 44px; }
+  nav span { font-size: calc(1.4 * var(--u)); }
+  #mandos { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .entra > * { animation: none; } }
+</style>
+</head>
+<body>
+<div id="pantalla" class="quieta">
+  <canvas id="muro" role="img" aria-label="Gráfico de la vista actual"></canvas>
+  <header>
+    <img src="logo.png" alt="Wings">
+    <div class="reloj"><span id="fecha"></span><time id="hora"></time></div>
+  </header>
+  <main id="texto"></main>
+  <div id="pie"></div>
+  <div id="zona"></div>
+  <nav aria-label="Vistas"></nav>
+  <div id="mandos">
+    <button type="button" id="completa">Pantalla completa</button>
+    <button type="button" id="pausa">Pausar</button>
+  </div>
+  <div id="globo" hidden></div>
+</div>
+<script>
+const $ = s => document.querySelector(s)
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+const CIAN = [25, 198, 244], NARANJA = [255, 139, 74], NEUTRO = [141, 167, 188], APAGADO = [44, 108, 163], CLARO = [214, 243, 255]
+let D = null, noticias = []
+
+// ---------- Fechas y números (siempre hora de Madrid)
+// ?ahora=2026-12-22T21:00 permite ensayar otra hora al abrir el archivo en local.
+const ensayo = new URLSearchParams(location.search).get('ahora')
+const ahora = () => ensayo ? new Date(ensayo) : new Date()
+const madrid = { timeZone: 'Europe/Madrid' }
+const diaDe = d => new Intl.DateTimeFormat('sv-SE', madrid).format(d)
+const horaDe = d => Number(new Intl.DateTimeFormat('en-GB', { ...madrid, hour: '2-digit', hourCycle: 'h23' }).format(d))
+const mas = (dia, n) => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+const fecha = (dia, o) => new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', ...o }).format(new Date(dia + 'T12:00:00Z'))
+const num = (n, d = 0) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n)
+const kwh = v => num(v / 1000, 3)
+const media = v => v.reduce((a, b) => a + b, 0) / v.length
+const varia = (a, b) => (a / b - 1) * 100
+const franja = h => `${h}:00`
+const PALABRAS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece']
+const mayus = s => s[0].toUpperCase() + s.slice(1)
+const dia = d => D.diario.find(x => x[0] === d)
+// Una noticia de hace más de cuatro días ya no es noticia: si no se renuevan, la vista desaparece.
+const frescas = () => noticias.filter(n => ahora() - new Date(n.fecha) < 4.5 * 864e5).slice(0, 6)
+
+// ---------- Piezas
+function el(tag, clase, ...hijos) { const e = document.createElement(tag); if (clase) e.className = clase; e.append(...hijos.filter(h => h != null)); return e }
+const FORMAS = { sube: 'M6 1 11 10H1z', baja: 'M6 11 1 2h10z', igual: 'M2 3h10l-2 6H0z' }
+function icono(f) {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path')
+  s.setAttribute('viewBox', '0 0 12 12'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', FORMAS[f]); s.append(p)
+  return s
+}
+const signo = (p, umbral = 1) => p > umbral ? 'sube' : p < -umbral ? 'baja' : 'igual'
+function cambio(p) {
+  const s = signo(p), e = el('span', `cambio ${s}`, icono(s), s === 'igual' ? 'igual' : `${num(Math.abs(p))} %`)
+  e.setAttribute('aria-label', s === 'igual' ? 'igual' : `${s} ${num(Math.abs(p))} %`)
+  return e
+}
+const dato = (nombre, valor, extra) => el('div', '', el('dt', '', nombre), el('dd', '', valor, extra ? el('span', 'extra', extra) : null))
+const clave = (...xs) => el('div', 'clave', ...xs.map(([t, c, raya]) => { const i = el('i', raya ? 'raya' : ''); i.style.setProperty('--c', c); return el('span', '', i, t) }))
+const color = s => s === 'sube' ? NARANJA : s === 'baja' ? CIAN : NEUTRO
+const nivel = (x, m) => x < m * .92 ? 'baja' : x > m * 1.08 ? 'sube' : 'igual'
+
+// ---------- Vistas. Cada una devuelve los textos y las columnas del muro, o null si faltan datos.
+const VISTAS = [
+  { id: 'ahora', nombre: 'Luz ahora', haz() {
+    // Si aún no ha llegado la tarifa regulada de hoy, vale el precio de mercado, que se conoce desde la víspera.
+    const hoy = diaDe(ahora()), h = horaDe(ahora()), k = D.horas[hoy]?.pvpc.length >= 23 ? 'pvpc' : 'pool', v = D.horas[hoy]?.[k], reg = k === 'pvpc'
+    if (!v || v.length < 23) return null
+    const f = x => reg ? kwh(x) : num(x), act = v.find(x => x[0] === h) ?? v.at(-1), m = media(v.map(x => x[1])), orden = [...v].sort((a, b) => a[1] - b[1]), min = orden[0], max = orden.at(-1)
+    const n = nivel(act[1], m), ayer = dia(mas(hoy, -1))?.[reg ? 2 : 1], un = reg ? '€/kWh' : '€/MWh'
+    return {
+      ficha: f(act[1]), titulo: `La luz, de ${franja(h)} a ${franja((h + 1) % 24)}`, grande: f(act[1]), unidad: un, n: reg ? act[1] / 1000 : act[1], dec: reg ? 3 : 0, tono: n,
+      veredicto: { baja: 'Hora barata', sube: 'Hora cara', igual: 'Hora normal' }[n],
+      datos: [dato('La más barata hoy', f(min[1]), `a las ${franja(min[0])}`), dato('La más cara hoy', f(max[1]), `a las ${franja(max[0])}`), ayer ? dato('Hoy frente a ayer', cambio(varia(m, ayer))) : dato('Media de hoy', f(m))],
+      clave: clave(['barata', 'var(--cian)'], ['normal', 'var(--neutro)'], ['cara', 'var(--naranja)']),
+      fuente: reg ? 'Tarifa regulada PVPC, con peajes y sin impuestos. Fuente: Red Eléctrica' : 'Mercado mayorista en €/MWh. Fuente: OMIE',
+      cols: v.map(x => ({ v: x[1], c: color(nivel(x[1], m)), a: x[0] === act[0] ? 1 : .5, pulso: x[0] === act[0], eje: x[0] % 3 === 0 ? franja(x[0]) : '', tope: x[0] === act[0] ? 'Ahora' : '', tip: `${franja(x[0])}  ${f(x[1])} ${un}` })),
+    }
+  } },
+  { id: 'semana', nombre: 'Últimos 7 días', haz() {
+    const hoy = diaDe(ahora()), s = D.diario.filter(x => x[1] != null && x[0] <= hoy), ult = s.slice(-30)
+    if (ult.length < 14 || s.at(-1)[0] < mas(hoy, -3)) return null
+    const val = v => media(v.map(x => x[1])), a = val(s.slice(-7)), b = val(s.slice(-14, -7)), p = varia(a, b), t = signo(p, 3), u = s.at(-1), pen = s.at(-2)
+    const mes = s.length >= 60 ? varia(val(s.slice(-30)), val(s.slice(-60, -30))) : null
+    return {
+      ficha: cambio(p), titulo: 'El mercado de la luz, últimos 30 días', palabra: true, grande: t === 'igual' ? 'Estable' : `${t === 'sube' ? 'Sube' : 'Baja'} ${num(Math.abs(p))} %`, tono: t,
+      veredicto: 'En los últimos 7 días',
+      datos: [dato(u[0] === hoy ? 'Hoy' : mayus(fecha(u[0], { weekday: 'long', day: 'numeric' })), num(u[1]), '€/MWh'), dato('Frente al día anterior', cambio(varia(u[1], pen[1]))), mes != null ? dato('Último mes', cambio(mes)) : dato('Media de la semana', num(a), '€/MWh')],
+      fuente: 'Mercado mayorista, media diaria en €/MWh. Fuente: OMIE y Red Eléctrica',
+      cols: ult.map((x, i) => { const q = ult.length - i; return { v: x[1], c: q <= 7 ? color(t) : q <= 14 ? NEUTRO : APAGADO, a: q <= 7 ? 1 : .72, pulso: q === 1, eje: q % 5 === 1 ? fecha(x[0], { day: 'numeric', month: 'short' }) : '', tip: `${mayus(fecha(x[0], { weekday: 'long', day: 'numeric' }))}  ${num(x[1], 1)} €/MWh` } }),
+      rayas: [{ de: ult.length - 14, a: ult.length - 7, v: b, t: `7 días anteriores: ${num(b)}` }, { de: ult.length - 7, a: ult.length, v: a, t: `Últimos 7 días: ${num(a)}` }],
+    }
+  } },
+  { id: 'meses', nombre: 'Mes a mes', haz() {
+    const hoy = diaDe(ahora()), g = {}
+    for (const x of D.diario) if (x[2] != null && x[0] <= hoy) (g[x[0].slice(0, 7)] ??= []).push(x[2])
+    const m = Object.entries(g).filter(([, v]) => v.length >= 3).map(([k, v]) => [k, media(v)]).slice(-13)
+    if (m.length < 13) return null
+    const u = m.at(-1), p = varia(u[1], m.at(-2)[1]), anual = varia(u[1], m[0][1]), t = signo(anual), nom = k => fecha(k + '-15', { month: 'long' }), orden = [...m].sort((a, b) => a[1] - b[1])
+    let racha = 0
+    const dir = Math.sign(u[1] - m.at(-2)[1])
+    for (let i = m.length - 1; i > 0 && Math.sign(m[i][1] - m[i - 1][1]) === dir; i--) racha++
+    return {
+      ficha: kwh(u[1]), titulo: `Lo que paga un cliente con tarifa regulada, media de ${nom(u[0])}`, grande: kwh(u[1]), unidad: '€/kWh', n: u[1] / 1000, dec: 3, tono: t,
+      veredicto: racha >= 3 ? `${mayus(PALABRAS[racha])} meses ${dir > 0 ? 'subiendo' : 'bajando'}` : orden.at(-1) === u ? 'El mes más caro del último año' : orden[0] === u ? 'El mes más barato del último año' : p > 0 ? 'Más caro que el mes pasado' : 'Más barato que el mes pasado',
+      datos: [dato(`Frente a ${nom(m.at(-2)[0])}`, cambio(p)), dato('Frente a hace un año', cambio(anual)), dato('El mes más barato', kwh(orden[0][1]), nom(orden[0][0]))],
+      fuente: 'PVPC con peajes y sin impuestos, media de todas las horas. Fuente: Red Eléctrica',
+      cols: m.map((x, i) => ({ v: x[1], c: i === 12 ? color(t) : i === 0 ? NEUTRO : APAGADO, a: i === 12 ? 1 : .78, pulso: i === 12, eje: mayus(fecha(x[0] + '-15', { month: 'short' })), tope: kwh(x[1]), fuerte: i === 12, tip: `${mayus(nom(x[0]))} de ${x[0].slice(0, 4)}  ${kwh(x[1])} €/kWh` })),
+    }
+  } },
+  { id: 'gas', nombre: 'Gas', haz() {
+    const hoy = diaDe(ahora()), s = D.gas.filter(x => x[0] <= hoy), u = s.at(-1)
+    if (s.length < 60 || u[0] < mas(hoy, -7)) return null
+    const val = v => media(v.map(x => x[1])), sem = []
+    for (let f = s.length; f >= 7 && sem.length < 52; f -= 7) sem.unshift([s[f - 7][0], val(s.slice(f - 7, f))])
+    const cerca = d => [...s].reverse().find(x => x[0] <= d), mes = varia(val(s.slice(-7)), val(s.slice(-37, -30))), t = signo(mes, 3)
+    const anio = cerca(mas(u[0], -365)), semana = cerca(mas(u[0], -7))
+    return {
+      ficha: num(u[1], 1), titulo: 'El gas en el mercado español, último año', grande: num(u[1], 1), unidad: '€/MWh', n: u[1], dec: 1, tono: t,
+      veredicto: t === 'igual' ? 'Estable en el último mes' : `${t === 'sube' ? 'Sube' : 'Baja'} un ${num(Math.abs(mes))} % en un mes`,
+      datos: [dato('Frente a hace una semana', cambio(varia(u[1], semana[1]))), anio ? dato('Frente a hace un año', cambio(varia(u[1], anio[1]))) : null, dato('En la unidad de las tarifas', kwh(u[1]), '€/kWh')].filter(Boolean),
+      fuente: 'Medias semanales en €/MWh, sin peajes ni impuestos. Fuente: MIBGAS',
+      cols: sem.map((x, i) => { const q = sem.length - i, n = i > 0 && x[0].slice(5, 7) !== sem[i - 1][0].slice(5, 7); return { v: x[1], c: q <= 4 ? color(t) : APAGADO, a: q <= 4 ? 1 : .78, pulso: q === 1, eje: n ? mayus(fecha(x[0], { month: 'short' })) : '', tip: `Semana del ${fecha(x[0], { day: 'numeric', month: 'long' })}  ${num(x[1], 1)} €/MWh` } }),
+    }
+  } },
+  { id: 'manana', nombre: 'Luz mañana', espera: 'Desde las 13:30', haz() {
+    const hoy = diaDe(ahora()), man = mas(hoy, 1), k = D.horas[man]?.pvpc.length >= 23 ? 'pvpc' : 'pool', v = D.horas[man]?.[k], w = D.horas[hoy]?.[k]
+    if (!v || v.length < 23 || !w || w.length < 23) return null
+    const m = media(v.map(x => x[1])), p = varia(m, media(w.map(x => x[1]))), t = signo(p, 2), orden = [...v].sort((a, b) => a[1] - b[1]), f = x => k === 'pvpc' ? kwh(x) : num(x), un = k === 'pvpc' ? '€/kWh' : '€/MWh'
+    return {
+      ficha: cambio(p), titulo: `La luz mañana, ${fecha(man, { weekday: 'long' })} ${fecha(man, { day: 'numeric', month: 'long' })}`, palabra: true, grande: t === 'igual' ? 'Como hoy' : `${t === 'sube' ? 'Sube' : 'Baja'} ${num(Math.abs(p))} %`, tono: t,
+      veredicto: t === 'sube' ? 'Más cara que hoy' : t === 'baja' ? 'Más barata que hoy' : 'Casi al mismo precio',
+      datos: [dato('Media de mañana', f(m), un), dato('La más barata', f(orden[0][1]), `a las ${franja(orden[0][0])}`), dato('La más cara', f(orden.at(-1)[1]), `a las ${franja(orden.at(-1)[0])}`)],
+      clave: clave(['barata', 'var(--cian)'], ['normal', 'var(--neutro)'], ['cara', 'var(--naranja)'], ['precio de hoy', 'var(--texto)', true]),
+      fuente: k === 'pvpc' ? 'Tarifa regulada PVPC, con peajes y sin impuestos. Fuente: Red Eléctrica' : 'Mercado mayorista en €/MWh. Fuente: OMIE',
+      cols: v.map(x => { const y = w.find(z => z[0] === x[0]); return { v: x[1], marca: y?.[1], c: color(nivel(x[1], m)), a: .8, eje: x[0] % 3 === 0 ? franja(x[0]) : '', tip: `${franja(x[0])}  mañana ${f(x[1])}, hoy ${y ? f(y[1]) : 'sin dato'} ${un}` } }),
+    }
+  } },
+  { id: 'origen', nombre: 'Origen de la luz', haz() {
+    const u = D.mezcla.at(-1)
+    if (!u || u[0] < mas(diaDe(ahora()), -6)) return null
+    // Tercio de días con más viento frente al tercio con menos: solo se afirma si el precio lo confirma.
+    const par = D.mezcla.map(x => [x[2]['Eólica'] ?? 0, dia(x[0])?.[1]]).filter(x => x[1] != null).sort((a, b) => b[0] - a[0]), n = Math.floor(par.length / 3)
+    const con = n >= 5 ? media(par.slice(0, n).map(x => x[1])) : null, sin = n >= 5 ? media(par.slice(-n).map(x => x[1])) : null, claro = con != null && con < sin * .9
+    const g = Object.entries(u[2]).sort((a, b) => (a[0] === 'Otras') - (b[0] === 'Otras') || b[1] - a[1]), verde = new Set(['Eólica', 'Agua', 'Solar']), eol = u[2]['Eólica'] ?? 0
+    return {
+      ficha: `${num(u[1])} %`, titulo: `De dónde salió la luz el ${fecha(u[0], { weekday: 'long', day: 'numeric' })}`, grande: num(u[1]), unidad: '% renovable', n: u[1], dec: 0, tono: 'baja', sinIcono: true,
+      veredicto: claro ? 'Con viento, la luz baja' : `El viento puso el ${num(eol)} %`,
+      datos: claro ? [dato('Días de mucho viento', num(con), '€/MWh'), dato('Días de poco viento', num(sin), '€/MWh'), dato('El viento ese día', `${num(eol)} %`)] : [dato('Viento', `${num(eol)} %`), dato('Sol', `${num(u[2].Solar ?? 0)} %`), dato('Gas', `${num(u[2].Gas ?? 0)} %`)],
+      clave: clave(['renovable', 'var(--cian)'], ['no renovable', 'var(--apagado)'], ['mezcla de varias', 'var(--neutro)']),
+      fuente: 'Parte de la generación nacional y precio medio del último mes. Fuente: Red Eléctrica',
+      cols: g.map(([k, v]) => ({ v, c: verde.has(k) ? CIAN : k === 'Otras' ? NEUTRO : APAGADO, a: .95, eje: k, tope: `${num(v)} %`, fuerte: true, tip: `${k}  ${num(v, 1)} %` })),
+    }
+  } },
+  { id: 'noticias', nombre: 'Noticias', dura: 20, paginas: () => Math.ceil(frescas().length / 2), haz(pag = 0) {
+    const n = frescas()
+    if (!n.length) return null
+    return { ficha: String(n.length), noticias: n.slice(pag * 2, pag * 2 + 2), tono: 'baja', fuente: '', olas: true, cols: Array.from({ length: 48 }, () => ({ v: 0, c: APAGADO, a: .8 })) }
+  } },
+]
+
+// ---------- Muro de teselas
+const lienzo = $('#muro'), cx = lienzo.getContext('2d')
+let R = { x: 0, y: 0, w: 1, h: 1 }, U = 10, antes = null, act = null, inicio = 0, raton = -1
+function mide() {
+  const d = Math.min(devicePixelRatio || 1, 2), p = $('#pantalla').getBoundingClientRect(), z = $('#zona').getBoundingClientRect()
+  U = parseFloat(getComputedStyle(document.body).fontSize) / 1.25
+  const w = Math.round(p.width * d), h = Math.round(p.height * d)
+  if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h }
+  cx.setTransform(d, 0, 0, d, 0, 0)
+  R = { x: z.left - p.left, y: z.top - p.top, w: z.width, h: z.height }
+}
+const letra = (t, peso = 500, fam = 'Figtree') => `${peso} ${Math.max(10, t * U)}px ${fam}, "Segoe UI", sans-serif`
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
+
+function pinta(g, r, filtro, crece, t) {
+  const n = g.cols.length, eje = g.olas ? 0 : 2.3 * U, techo = g.rayas || g.cols.some(c => c.tope) ? 2.7 * U : .4 * U
+  const alto = Math.max(1, r.h - eje - techo), base = r.y + r.h - eje, paso = r.w / n, hueco = Math.max(1.5, Math.min(paso * .16, U * .7)), ancho = paso - hueco
+  const th = Math.max(6, U * .92), tg = Math.max(2, th * .22), filas = Math.max(1, Math.floor((alto + tg) / (th + tg)))
+  const max = g.olas ? 1 : Math.max(...g.cols.map(c => Math.max(c.v, c.marca ?? 0))) * 1.02
+  const k = Math.max(1, Math.round(ancho / (th * 2.3))), kw = (ancho - (k - 1) * tg) / k, incl = Math.min(th * .42, kw * .36)
+  const tesela = (x, f, frac = 1) => {
+    const y1 = base - f * (th + tg), y0 = y1 - th * frac, s = incl * frac
+    for (let j = 0; j < k; j++) { const a = x + j * (kw + tg); cx.moveTo(a, y1); cx.lineTo(a + kw - incl, y1); cx.lineTo(a + kw - incl + s, y0); cx.lineTo(a + s, y0); cx.closePath() }
+  }
+  const altoDe = (c, i) => g.olas ? alto * (.16 + .1 * Math.sin(i * .42 + t / 1700) + .07 * Math.sin(i * .19 - t / 2600)) : Math.max(0, c.v) / max * alto
+  const pon = (txt, x, y) => { const w = cx.measureText(txt).width / 2; cx.fillText(txt, Math.min(r.x + r.w - w, Math.max(r.x + w, x)), y) }
+  cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'
+  cx.beginPath()
+  g.cols.forEach((c, i) => {
+    const x = r.x + i * paso, m = x + paso / 2
+    if (filtro(m)) for (let f = Math.ceil(altoDe(c, i) * crece(m) / (th + tg)); f < filas; f++) tesela(x, f)
+  })
+  cx.fillStyle = 'rgba(120,190,235,.055)'; cx.fill()
+  g.cols.forEach((c, i) => {
+    const x = r.x + i * paso, m = x + paso / 2
+    if (!filtro(m)) return
+    const e = crece(m), H = altoDe(c, i) * e, encima = i === raton && g === act, fuerte = c.fuerte || c.pulso
+    cx.beginPath()
+    for (let f = 0; f * (th + tg) < H; f++) tesela(x, f, Math.min(1, Math.max(.12, (H - f * (th + tg)) / th)))
+    cx.fillStyle = rgba(c.c, (encima ? 1 : c.a) * (quieto ? 1 : .95 + .05 * Math.sin(t / 900 + i * .5))); cx.fill()
+    if (c.pulso && !quieto) {
+      const q = (t / 1500) % 1.5 * H / (th + tg)
+      for (let f = 0; (f + 1) * (th + tg) < H; f++) { const w = Math.exp(-((f - q) ** 2) / 5); if (w > .04) { cx.beginPath(); tesela(x, f); cx.fillStyle = rgba([255, 255, 255], w * .75); cx.fill() } }
+    }
+    if (c.marca != null) { cx.fillStyle = 'rgba(242,250,255,.95)'; cx.fillRect(x, base - Math.max(0, c.marca) / max * alto - 1.5, ancho, 3) }
+    cx.globalAlpha = Math.max(0, e * 1.6 - .6)
+    if (c.eje) { cx.font = letra(1.15); cx.fillStyle = '#A9C6DB'; pon(n < 12 && cx.measureText(c.eje).width > paso ? c.eje.slice(0, 5) + '.' : c.eje, x + ancho / 2, r.y + r.h - .5 * U) }
+    if (c.tope && (fuerte || paso > U * 4)) { cx.font = letra(fuerte ? 1.65 : 1.35, fuerte ? 700 : 500, 'Saira'); cx.fillStyle = fuerte ? '#F2FAFF' : '#A9C6DB'; pon(c.tope, x + ancho / 2 + incl / 2, base - H - .75 * U) }
+    cx.globalAlpha = 1
+  })
+  for (const q of g.rayas ?? []) {
+    const x0 = r.x + q.de * paso, x1 = r.x + q.a * paso - hueco, y = base - q.v / max * alto, alta = Math.max(...g.cols.slice(q.de, q.a).map(c => c.v))
+    if (!filtro((x0 + x1) / 2)) continue
+    cx.globalAlpha = Math.max(0, crece(x1) * 2 - 1); cx.fillStyle = '#F2FAFF'
+    cx.fillRect(x0, y - 1.5, x1 - x0, 3)
+    cx.font = letra(1.45, 700, 'Saira'); pon(q.t, (x0 + x1) / 2, base - alta / max * alto - .8 * U)
+    cx.globalAlpha = 1
+  }
+  return { paso, filas, tesela }
+}
+
+const DURA = 1100
+let ultimo = 0
+function cuadro(t) {
+  requestAnimationFrame(cuadro)
+  if (!act) return
+  const p = quieto ? 1 : Math.min(1, Math.max(0, (t - inicio) / DURA))
+  if (p === 1 && t - ultimo < 40) return
+  ultimo = t
+  cx.clearRect(0, 0, lienzo.width, lienzo.height)
+  if (p === 1) { antes = null; pinta(act, R, () => true, () => 1, t); return }
+  // Un barrido de luz cruza el muro: a su paso apaga el gráfico viejo y levanta el nuevo.
+  const frente = R.x + (p * 1.75 - .1) * R.w, ancho = R.w * .07
+  if (antes) pinta(antes.g, antes.r, x => x > frente, () => 1, t)
+  const m = pinta(act, R, x => x <= frente, x => { const q = Math.min(1, Math.max(0, (frente - x) / (R.w * .5))); return 1 - (1 - q) ** 3 }, t)
+  act.cols.forEach((c, i) => {
+    const x = R.x + i * m.paso, w = Math.exp(-(((x + m.paso / 2 - frente) / ancho) ** 2))
+    if (w < .03) return
+    cx.beginPath()
+    for (let f = 0; f < m.filas; f++) m.tesela(x, f)
+    cx.fillStyle = rgba(CLARO, w * .6); cx.fill()
+  })
+}
+
+// ---------- Paso de vistas
+let iv = 0, pag = 0, reloj = 0, parada = false, queda = 0, desde = 0
+const dura = () => VISTAS[iv].dura ?? 14
+function pestanas() {
+  const nav = $('nav'), h = VISTAS.map(v => { try { return v.haz() } catch (e) { console.error(v.id, e); return null } })
+  if (!nav.children.length) VISTAS.forEach((v, i) => { const b = el('button', '', el('i'), el('b'), el('span', '', v.nombre)); b.type = 'button'; b.onclick = () => muestra(i); nav.append(b) })
+  h.forEach((x, i) => { const b = nav.children[i]; b.disabled = !x; b.hidden = !x && !VISTAS[i].espera; b.querySelector('b').replaceChildren(x ? x.ficha : VISTAS[i].espera ?? '') })
+  return h
+}
+function cuenta(n, x) {
+  if (quieto || x.n == null) return
+  const t0 = performance.now(), de = x.n * .7
+  const paso = t => { const p = Math.min(1, Math.max(0, (t - t0) / 700)), e = 1 - (1 - p) ** 3; n.firstChild.data = num(de + (x.n - de) * e, x.dec); if (p < 1 && n.isConnected) requestAnimationFrame(paso) }
+  requestAnimationFrame(paso)
+}
+function muestra(i, pg = 0) {
+  const x = VISTAS[i].haz(pg)
+  if (!x) return
+  iv = i; pag = pg; raton = -1; $('#globo').hidden = true
+  const T = $('#texto'), viejo = act && { g: act, r: R }
+  $('#pantalla').style.setProperty('--tono', { sube: 'var(--naranja)', baja: 'var(--cian)', igual: 'var(--neutro)' }[x.tono])
+  if (x.noticias) {
+    T.replaceChildren(el('div', 'noticias', ...x.noticias.map(n => {
+      const h = el('h2', '', n.titular), a = /^https:\/\//.test(n.url ?? '') ? Object.assign(el('a', '', h), { href: n.url, target: '_blank', rel: 'noopener noreferrer' }) : h
+      return el('article', '', a, n.resumen ? el('p', '', n.resumen) : null, el('footer', '', `${n.medio}, ${fecha(diaDe(new Date(n.fecha)), { day: 'numeric', month: 'long' })}`))
+    })))
+  } else {
+    const G = el('div', `grande${x.palabra ? ' palabra' : ''}`, x.grande, x.unidad ? el('small', '', x.unidad) : null)
+    T.replaceChildren(el('h1', '', x.titulo), G, el('div', 'lado', el('p', 'veredicto', x.sinIcono ? null : icono(x.tono), el('span', '', x.veredicto)), el('dl', 'datos', ...x.datos)))
+    cuenta(G, x)
+  }
+  $('#pie').replaceChildren(...(x.noticias ? [] : [el('span', '', `${x.fuente}. ${estado()}`), x.clave].filter(Boolean)))
+  T.classList.remove('entra'); void T.offsetWidth; T.classList.add('entra')
+  lienzo.setAttribute('aria-label', x.noticias ? 'Fondo decorativo' : `${x.titulo}: ${x.cols.map(c => c.tip).join('; ')}`)
+  mide()
+  antes = viejo; act = x; inicio = performance.now()
+  const nav = $('nav')
+  ;[...nav.children].forEach((b, j) => {
+    b.setAttribute('aria-current', 'false')
+    if (j !== i) return
+    void b.offsetWidth; b.style.setProperty('--dura', `${dura()}s`); b.setAttribute('aria-current', 'true')
+    if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - 40, behavior: 'smooth' })
+  })
+  programa(dura() * 1000)
+}
+function programa(ms) { clearTimeout(reloj); queda = ms; desde = performance.now(); if (!parada) reloj = setTimeout(() => sigue(1), ms) }
+function sigue(s) {
+  if (s > 0 && VISTAS[iv].paginas && pag + 1 < VISTAS[iv].paginas()) return muestra(iv, pag + 1)
+  const h = pestanas()
+  for (let j = 1; j <= VISTAS.length; j++) { const i = (iv + s * j + VISTAS.length * j) % VISTAS.length; if (h[i]) return muestra(i) }
+}
+function pausa(v) {
+  if (v === parada) return
+  if (v) { clearTimeout(reloj); queda -= performance.now() - desde }
+  parada = v; $('#pantalla').classList.toggle('parada', v); $('#pausa').textContent = v ? 'Seguir' : 'Pausar'
+  if (!v) programa(Math.max(1500, queda))
+}
+function estado() {
+  const g = new Date(D.generado), d = diaDe(g), h = new Intl.DateTimeFormat('es-ES', { ...madrid, hour: 'numeric', minute: '2-digit' }).format(g), largo = fecha(d, { day: 'numeric', month: 'long' })
+  if (ahora() - g > 40 * 36e5) return `Sin actualizar desde el ${largo}`
+  return d === diaDe(ahora()) ? `Actualizado hoy a las ${h}` : `Actualizado el ${largo} a las ${h}`
+}
+
+// ---------- Reloj, datos y mandos
+let horaVista = ''
+function tic() {
+  const n = ahora(), k = diaDe(n) + horaDe(n)
+  $('#hora').textContent = new Intl.DateTimeFormat('es-ES', { ...madrid, hour: 'numeric', minute: '2-digit' }).format(n)
+  $('#fecha').textContent = mayus(new Intl.DateTimeFormat('es-ES', { ...madrid, ...(matchMedia('(max-aspect-ratio: 1/1)').matches ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long' }) }).format(n))
+  if (D && k !== horaVista) { const primera = !horaVista; horaVista = k; pestanas(); if (!primera && act && VISTAS[iv].id === 'ahora') muestra(iv) }
+}
+const trae = async f => { const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(`${f} ${r.status}`); return r.json() }
+async function carga() {
+  const [d, n] = await Promise.all([trae('data.json'), trae('noticias.json').catch(() => null)])
+  if (D && d.pantalla !== D.pantalla) return location.reload() // Hay una versión nueva de la pantalla.
+  const nuevo = !D || d.generado !== D.generado
+  D = d
+  if (n) noticias = n
+  if (nuevo) { tic(); pestanas() }
+}
+const P = $('#pantalla')
+let mueve = 0
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return
+  P.classList.remove('quieta'); clearTimeout(mueve); mueve = setTimeout(() => P.classList.add('quieta'), 2500)
+  if (!act || act.olas) return
+  const dentro = e.clientX >= R.x && e.clientX < R.x + R.w && e.clientY > R.y && e.clientY < R.y + R.h, g = $('#globo')
+  raton = dentro ? Math.floor((e.clientX - R.x) / (R.w / act.cols.length)) : -1
+  g.hidden = !dentro
+  if (dentro) { g.textContent = act.cols[raton].tip; g.style.transform = `translate(${Math.min(innerWidth - g.offsetWidth - 8, Math.max(8, e.clientX - g.offsetWidth / 2))}px, ${e.clientY - 54}px)` }
+})
+const completa = () => document.fullscreenElement ? document.exitFullscreen() : (P.requestFullscreen?.() ?? Promise.reject()).catch(() => { $('#completa').textContent = 'Pulsa F11' })
+$('#completa').onclick = completa
+$('#pausa').onclick = () => pausa(!parada)
+addEventListener('keydown', e => {
+  if (e.target.closest?.('button, a') && (e.key === ' ' || e.key === 'Enter')) return
+  if (e.key === 'ArrowRight') sigue(1)
+  else if (e.key === 'ArrowLeft') sigue(-1)
+  else if (e.key === ' ') { e.preventDefault(); pausa(!parada) }
+  else if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) completa()
+})
+let toque = null
+addEventListener('touchstart', e => { toque = e.target.closest('nav') ? null : e.touches[0].clientX }, { passive: true })
+addEventListener('touchend', e => { if (toque == null) return; const d = e.changedTouches[0].clientX - toque; toque = null; if (Math.abs(d) > 50) sigue(d < 0 ? 1 : -1) })
+new ResizeObserver(mide).observe($('#zona'))
+addEventListener('resize', mide)
+
+tic(); setInterval(tic, 1000)
+carga().then(async () => {
+  await Promise.race([Promise.all(['800 italic 40px Saira', '700 20px Saira', '500 20px Figtree'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => {})
+  const h = pestanas(), pedida = VISTAS.findIndex(v => v.id === location.hash.slice(1)), i = pedida >= 0 && h[pedida] ? pedida : h.findIndex(Boolean)
+  if (i < 0) throw new Error('sin datos')
+  muestra(i); requestAnimationFrame(cuadro)
+}).catch(e => {
+  console.error(e)
+  $('#texto').replaceChildren(el('p', 'vacia', 'No se han podido cargar los precios. Se volverá a intentar en unos minutos.'))
+  setTimeout(() => location.reload(), 3e5)
+})
+setInterval(() => carga().catch(() => {}), 15 * 6e4)
+</script>
+</body>
+</html>
