@@ -6,7 +6,7 @@ Pensada para una tele o un monitor: pasa sola de una vista a otra. Con el ratón
 
 - `web/`: lo que se publica (`index.html`, el logo, `data.json` con los precios y `noticias.json`).
 - `actualizar.mjs`: descarga los datos. Necesita Node 22 o posterior y nada más: `node actualizar.mjs`.
-- `.github/workflows/refrescar.yml`: lo ejecuta cada hora en GitHub y publica la web. También se puede lanzar a mano en la pestaña Actions.
+- `.github/workflows/refrescar.yml`: lo ejecuta dos veces por hora en GitHub y publica la web. También se puede lanzar a mano en la pestaña Actions.
 
 Fuentes: Red Eléctrica (PVPC, mercado y generación), OMIE (precio de mañana), MIBGAS (gas) y El Periódico de la Energía (noticias). Las noticias se eligen por palabras clave; los temas y lo que se descarta están en `TEMAS` y `FUERA`, dentro de `actualizar.mjs`.
 

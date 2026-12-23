@@ -2,7 +2,7 @@ name: Refrescar la pantalla
 
 on:
   schedule:
-    - cron: '23 5-22 * * *' # Cada hora, de 6-7 a 23-24 h de Madrid (el cron va en UTC).
+    - cron: '23,53 * * * *' # Dos veces por hora: GitHub a veces se salta alguna.
   workflow_dispatch:
   push:
     branches: [main]
